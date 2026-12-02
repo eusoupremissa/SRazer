@@ -1,0 +1,225 @@
+window {
+  background: #292929;
+  color: #cccccc;
+}
+window.light {
+  background: #f0f0f0;
+  color: #222222;
+}
+.rail {
+  background: #171717;
+  padding: 17px 11px;
+  min-width: 44px;
+}
+.light .rail {
+  background: #e0e0e0;
+}
+.rail button {
+  min-height: 40px;
+  min-width: 40px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  box-shadow: none;
+  background: none;
+  color: inherit;
+}
+.rail button:hover { background: alpha(currentColor, .09); }
+.rail button:checked { background: alpha(currentColor, .13); }
+.mark, .device-icon { color: #44d62c; }
+.light .mark, .light .device-icon { color: #225d38; }
+.mark { margin: 7px 0 18px; }
+.workspace { padding: 22px 26px; }
+.title { font-size: 31px; font-weight: 750; }
+.section { font-size: 16px; color: #bcbcbc; }
+.light .section { color: #525252; }
+.device {
+  padding: 17px;
+  border-radius: 0;
+  border: 1px solid #3c3c3c;
+  background: #202020;
+}
+.light .device { border-color: #c9c9c9; background: #ffffff; }
+.device-icon {
+  background: #2c2c2c;
+  padding: 10px;
+  border-radius: 0;
+}
+.light .device-icon { background: #e2f1e5; }
+.device-name { font-size: 19px; font-weight: 700; }
+.feature { font-size: 17px; font-weight: 700; }
+.muted { color: #aaaaaa; }
+.light .muted { color: #505050; }
+separator { background: #424242; }
+.light separator { background: #d2ded4; }
+button.primary {
+  color: #111111;
+  background: #44d62c;
+  border: 0;
+  min-height: 38px;
+  padding: 0 14px;
+  box-shadow: none;
+  border-radius: 4px;
+  font-weight: bold;
+}
+button.primary:hover { background: #6be54e; }
+button.primary:disabled { color: #c4c4c4; background: #424242; }
+.light button.primary { color: #ffffff; background: #27671a; }
+.light button.primary:hover { background: #1f5116; }
+.light button.primary:disabled { color: #43594a; background: #d4e1d7; }
+button:focus-visible { outline: 2px solid #44d62c; outline-offset: 2px; }
+.light button:focus-visible { outline-color: #23643a; }
+window.light > headerbar {
+  background: #e2eae2;
+  color: #222222;
+  border-color: #c9c9c9;
+}
+
+.mixer-row scale trough {
+  min-height: 5px;
+}
+.mixer-row scale highlight {
+  background: #44d62c;
+}
+.light .mixer-row scale highlight {
+  background: #28721b;
+}
+
+.device button:not(.primary), .device dropdown button {
+  color: #cccccc;
+  background: #292929;
+  border-color: #4a4a4a;
+  box-shadow: none;
+}
+.device button:not(.primary):hover, .device dropdown button:hover {
+  background: #373737;
+}
+.light .device button:not(.primary), .light .device dropdown button {
+  color: #222222;
+  background: #e7efe7;
+  border-color: #b3c6b6;
+}
+.light .device button:not(.primary):hover, .light .device dropdown button:hover {
+  background: #d8e9da;
+}
+
+.dashboard-column {
+  min-width: 425px;
+}
+flowboxchild {
+  padding: 0;
+}
+.eq-slider-bank {
+  background: #171717;
+  border: 1px solid #404040;
+  border-radius: 0;
+  padding: 10px 7px;
+}
+.light .eq-slider-bank {
+  background: #eff4ed;
+  border-color: #bfd0c0;
+}
+.eq-band scale trough {
+  min-width: 4px;
+  background: #2f4b29;
+}
+.light .eq-band scale trough {
+  background: #c7d9ca;
+}
+.eq-band scale slider {
+  background: #44d62c;
+  border-color: #44d62c;
+  margin: 0 -6px;
+  box-shadow: none;
+}
+.light .eq-band scale slider {
+  background: #28721b;
+}
+.band-label {
+  font-size: 11px;
+  color: #aaaaaa;
+}
+.light .band-label {
+  color: #505050;
+}
+
+.eq-band scale highlight { background: #44d62c; }
+.light .eq-band scale highlight { background: #28721b; }
+
+window, window decoration, headerbar {
+  border-radius: 0;
+}
+button, dropdown, entry {
+  border-radius: 4px;
+}
+checkbutton check {
+  border-radius: 2px;
+}
+scale trough, scale highlight {
+  border-radius: 4px;
+}
+scale slider {
+  border-radius: 999px;
+}
+.device {
+  border-top: 2px solid #3f5937;
+}
+.light .device {
+  border-top-color: #60836d;
+}
+.device-name {
+  color: #44d62c;
+}
+.light .device-name {
+  color: #2c731b;
+}
+.rail {
+  border-right: 1px solid #383838;
+}
+.light .rail {
+  border-right-color: #b4c7b8;
+}
+.eq-slider-bank {
+  border-left: 3px solid #44d62c;
+}
+.light .eq-slider-bank {
+  border-left-color: #28721b;
+}
+
+.title { color: #eeeeee; }
+.light .title { color: #222222; }
+.feature { color: #44d62c; }
+.light .feature { color: #2c731b; }
+.device scale value { color: #bbbbbb; }
+.light .device scale value { color: #525252; }
+.device scale slider {
+  background: #44d62c;
+  border-color: #44d62c;
+  box-shadow: none;
+}
+.light .device scale slider {
+  background: #28721b;
+  border-color: #28721b;
+}
+.device button:disabled,
+.light .device button:disabled {
+  opacity: .55;
+}
+
+.session-controls {
+  padding-bottom: 7px;
+  border-bottom: 1px solid #3c3c3c;
+}
+.light .session-controls {
+  border-color: #c9c9c9;
+}
+.session-controls button {
+  background: #292929;
+  color: #cccccc;
+  border-color: #4a4a4a;
+  box-shadow: none;
+}
+.light .session-controls button {
+  background: #e7efe7;
+  color: #222222;
+  border-color: #b3c6b6;
+}

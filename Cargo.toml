@@ -1,0 +1,12 @@
+[package]
+name = "srazer"
+version = "0.1.0"
+edition = "2024"
+description = "Painel Linux para áudio binaural no Razer Kraken Ultimate"
+
+license = "GPL-3.0-only"
+[dependencies]
+serde_json = "1"
+libc = "0.2"
+
+gio = { version = "0.21", features = ["v2_80"] }

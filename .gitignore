@@ -1,0 +1,5 @@
+target/
+/srazer
+/libexec/srazer-ui
+/srazer-diagnostics.exe
+/dist/

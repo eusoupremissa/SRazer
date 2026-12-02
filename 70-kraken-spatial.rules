@@ -1,0 +1,2 @@
+# Permit the active local user to read the THX button and write the white LED report.
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1532", ATTRS{idProduct}=="0527", TAG+="uaccess"

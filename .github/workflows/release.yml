@@ -1,0 +1,143 @@
+name: Linux release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        required: true
+        type: string
+        description: Existing prerelease to update from this exact tagged source
+      architecture:
+        required: true
+        type: choice
+        default: all
+        options:
+          - all
+          - arm64
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.architecture == 'arm64' && '[{"runner":"ubuntu-24.04-arm","arch":"aarch64"}]' || '[{"runner":"ubuntu-24.04","arch":"x86_64"},{"runner":"ubuntu-24.04-arm","arch":"aarch64"}]') }}
+    runs-on: ${{ matrix.runner }}
+    env:
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag || github.ref }}
+          persist-credentials: false
+      - name: Install build dependencies
+        run: |
+          sudo timeout 180 apt-get -o Acquire::Retries=2 -o Acquire::https::Timeout=20 -o Acquire::http::Timeout=20 update
+          sudo timeout 300 apt-get -o DPkg::Lock::Timeout=120 -o Acquire::Retries=2 -o Acquire::https::Timeout=20 -o Acquire::http::Timeout=20 install -y build-essential pkg-config libgtk-4-dev \
+            libasound2-dev libfontconfig1-dev libwayland-dev libxkbcommon-dev \
+            libxkbcommon-x11-dev libvulkan-dev libxcb-render0-dev libxcb-shape0-dev \
+            libxcb-xfixes0-dev desktop-file-utils rpm squashfs-tools zsync
+          rustup toolchain install stable --profile minimal
+      - name: Package and verify
+        env:
+          ARCH: ${{ matrix.arch }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          export APPIMAGETOOL="$RUNNER_TEMP/appimagetool-wrapper"
+          export APPIMAGETOOL_BINARY="$RUNNER_TEMP/appimagetool"
+          export APPIMAGE_RUNTIME="$RUNNER_TEMP/appimage-runtime"
+          if [[ -n "$RELEASE_TAG" ]]; then
+            [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+            test "$RELEASE_TAG" = "v$(sed -n 's/^version = "\([^"]*\)"$/\1/p' Cargo.toml)"
+          fi
+          curl --fail --location --retry 3 --retry-all-errors \
+            "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-${ARCH}.AppImage" \
+            -o "$APPIMAGETOOL_BINARY"
+          case "$ARCH" in
+            x86_64)
+              sha=ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+              runtime_sha=2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d ;;
+            aarch64)
+              sha=f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158
+              runtime_sha=00cbdfcf917cc6c0ff6d3347d59e0ca1f7f45a6df1a428a0d6d8a78664d87444 ;;
+            *) exit 1 ;;
+          esac
+          curl --fail --location --retry 3 --retry-all-errors \
+            "https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-${ARCH}?run=$GITHUB_RUN_ID" \
+            -o "$APPIMAGE_RUNTIME"
+          printf '%s  %s\n' "$sha" "$APPIMAGETOOL_BINARY" "$runtime_sha" "$APPIMAGE_RUNTIME" | sha256sum --check
+          cat > "$APPIMAGETOOL" <<'WRAPPER'
+          #!/bin/sh
+          exec "$APPIMAGETOOL_BINARY" --runtime-file "$APPIMAGE_RUNTIME" "$@"
+          WRAPPER
+          chmod +x "$APPIMAGETOOL" "$APPIMAGETOOL_BINARY"
+          bash packaging/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish-tag:
+    needs: package
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: dist
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          test "$(find . -maxdepth 1 -type f | wc -l)" -eq 6
+          sha256sum *.AppImage *.deb *.rpm > SHA256SUMS
+          if ! gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+              --prerelease --title "SRazer $GITHUB_REF_NAME" \
+              --notes "Experimental Linux release with AppImage, RPM and Ubuntu/Debian packages for x86-64 and ARM64. Licensed under GPL-3.0. The Razer Kraken Ultimate is the only headset tested on hardware. See the README for local THX profile setup."
+          fi
+          gh release upload "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --clobber \
+            *.AppImage *.deb *.rpm SHA256SUMS
+
+  update-prerelease:
+    needs: package
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ inputs.release_tag }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: packages-*
+          merge-multiple: true
+          path: dist
+      - name: Replace packages on the existing prerelease
+        run: |
+          set -euo pipefail
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          cd dist
+          test -f SHA256SUMS || gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS
+          for asset in *.AppImage *.deb *.rpm; do
+            grep -Fv "  $asset" SHA256SUMS > SHA256SUMS.updated || true
+            mv SHA256SUMS.updated SHA256SUMS
+          done
+          sha256sum *.AppImage *.deb *.rpm >> SHA256SUMS
+          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber *.AppImage *.deb *.rpm
+          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --clobber SHA256SUMS
+          gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --prerelease \
+            --title "SRazer $RELEASE_TAG" \
+            --notes "Experimental Linux prerelease with AppImage, RPM and Ubuntu/Debian packages for x86-64 and ARM64. The Razer Kraken Ultimate is the only headset tested on hardware. SRazer includes the GPL-3.0 license. See the README for local THX profile setup."

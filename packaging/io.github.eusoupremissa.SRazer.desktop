@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=SRazer
+Comment=Razer headset controls for Linux
+Exec=srazer
+Icon=io.github.eusoupremissa.SRazer
+Terminal=false
+Categories=AudioVideo;Audio;
+StartupWMClass=io.github.eusoupremissa.SRazer

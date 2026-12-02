@@ -1,0 +1,1034 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<interface>
+  <object class="GtkAdjustment" id="eq_adjust_9">
+    <property name="lower">-12</property>
+    <property name="upper">12</property>
+    <property name="step-increment">1</property>
+    <property name="page-increment">3</property>
+  </object>
+  <object class="GtkAdjustment" id="eq_adjust_8">
+    <property name="lower">-12</property>
+    <property name="upper">12</property>
+    <property name="step-increment">1</property>
+    <property name="page-increment">3</property>
+  </object>
+  <object class="GtkAdjustment" id="eq_adjust_7">
+    <property name="lower">-12</property>
+    <property name="upper">12</property>
+    <property name="step-increment">1</property>
+    <property name="page-increment">3</property>
+  </object>
+  <object class="GtkAdjustment" id="eq_adjust_6">
+    <property name="lower">-12</property>
+    <property name="upper">12</property>
+    <property name="step-increment">1</property>
+    <property name="page-increment">3</property>
+  </object>
+  <object class="GtkAdjustment" id="eq_adjust_5">
+    <property name="lower">-12</property>
+    <property name="upper">12</property>
+    <property name="step-increment">1</property>
+    <property name="page-increment">3</property>
+  </object>
+  <object class="GtkAdjustment" id="eq_adjust_4">
+    <property name="lower">-12</property>
+    <property name="upper">12</property>
+    <property name="step-increment">1</property>
+    <property name="page-increment">3</property>
+  </object>
+  <object class="GtkAdjustment" id="eq_adjust_3">
+    <property name="lower">-12</property>
+    <property name="upper">12</property>
+    <property name="step-increment">1</property>
+    <property name="page-increment">3</property>
+  </object>
+  <object class="GtkAdjustment" id="eq_adjust_2">
+    <property name="lower">-12</property>
+    <property name="upper">12</property>
+    <property name="step-increment">1</property>
+    <property name="page-increment">3</property>
+  </object>
+  <object class="GtkAdjustment" id="eq_adjust_1">
+    <property name="lower">-12</property>
+    <property name="upper">12</property>
+    <property name="step-increment">1</property>
+    <property name="page-increment">3</property>
+  </object>
+  <object class="GtkAdjustment" id="eq_adjust_0">
+    <property name="lower">-12</property>
+    <property name="upper">12</property>
+    <property name="step-increment">1</property>
+    <property name="page-increment">3</property>
+  </object>
+  <object class="GtkAdjustment" id="volume_range">
+    <property name="lower">0</property>
+    <property name="upper">100</property>
+    <property name="step-increment">1</property>
+    <property name="page-increment">5</property>
+  </object>
+  <object class="GtkAdjustment" id="balance_range">
+    <property name="lower">-100</property>
+    <property name="upper">100</property>
+    <property name="step-increment">1</property>
+    <property name="page-increment">5</property>
+  </object>
+  <object class="GtkAdjustment" id="microphone_range">
+    <property name="lower">0</property>
+    <property name="upper">100</property>
+    <property name="step-increment">1</property>
+    <property name="page-increment">5</property>
+  </object>
+  <object class="GtkAdjustment" id="sidetone_range">
+    <property name="lower">0</property>
+    <property name="upper">100</property>
+    <property name="step-increment">1</property>
+    <property name="page-increment">5</property>
+  </object>
+  <object class="GtkAdjustment" id="channel_gain_range">
+    <property name="lower">0</property>
+    <property name="upper">100</property>
+    <property name="step-increment">1</property>
+    <property name="page-increment">5</property>
+  </object>
+  <object class="GtkStringList" id="stereo">
+    <items>
+      <item>Frontal esquerdo</item>
+      <item>Frontal direito</item>
+    </items>
+  </object>
+  <object class="GtkStringList" id="surround">
+    <items>
+      <item>Frontal esquerdo</item>
+      <item>Frontal direito</item>
+      <item>Central</item>
+      <item>Graves (LFE)</item>
+      <item>Traseiro esquerdo</item>
+      <item>Traseiro direito</item>
+      <item>Lateral esquerdo</item>
+      <item>Lateral direito</item>
+    </items>
+  </object>
+  <object class="GtkApplicationWindow" id="window">
+    <property name="title">SRazer</property>
+    <property name="default-width">1120</property>
+    <property name="default-height">660</property>
+    <child>
+      <object class="GtkBox">
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">9</property>
+            <style>
+              <class name="rail" />
+            </style>
+            <child>
+              <object class="GtkImage">
+                <property name="icon-name">audio-headphones-symbolic</property>
+                <property name="pixel-size">25</property>
+                <style>
+                  <class name="mark" />
+                </style>
+              </object>
+            </child>
+            <child>
+              <object class="GtkButton" id="refresh">
+                <property name="icon-name">view-refresh-symbolic</property>
+                <property name="tooltip-text">Detectar headset novamente</property>
+                <accessibility>
+                  <property name="label">Detectar headset novamente</property>
+                </accessibility>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="vexpand">true</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkToggleButton" id="theme">
+                <property name="icon-name">weather-clear-symbolic</property>
+                <property name="tooltip-text">Alternar tema claro e escuro</property>
+                <accessibility>
+                  <property name="label">Tema claro</property>
+                </accessibility>
+              </object>
+            </child>
+          </object>
+        </child>
+        <child>
+          <object class="GtkScrolledWindow">
+            <property name="hexpand">true</property>
+            <property name="hscrollbar-policy">never</property>
+            <child>
+              <object class="GtkBox">
+                <property name="orientation">vertical</property>
+                <property name="spacing">14</property>
+                <style>
+                  <class name="workspace" />
+                </style>
+                <child>
+                  <object class="GtkBox">
+                    <property name="orientation">vertical</property>
+                    <property name="spacing">6</property>
+                    <child>
+                      <object class="GtkLabel">
+                        <property name="label">SRazer</property>
+                        <property name="xalign">0</property>
+                        <style>
+                          <class name="title" />
+                        </style>
+                        <accessibility>
+                          <property name="level">1</property>
+                        </accessibility>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkLabel" id="device_status">
+                        <property name="label">Verificando conexão…</property>
+                        <property name="xalign">0</property>
+                        <property name="wrap">true</property>
+                        <style>
+                          <class name="muted" />
+                        </style>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkBox">
+                    <property name="spacing">12</property>
+                    <style><class name="session-controls" /></style>
+                    <child>
+                      <object class="GtkButton" id="autostart">
+                        <property name="label">Ativar início automático</property>
+                        <property name="hexpand">true</property>
+                        <property name="halign">start</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton" id="hide_window">
+                        <property name="label">Minimizar para a bandeja</property>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkButton" id="quit">
+                        <property name="label">Encerrar SRazer</property>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel" id="autostart_status">
+                    <property name="xalign">0</property>
+                    <property name="wrap">true</property>
+                    <property name="visible">false</property>
+                    <style><class name="muted" /></style>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkFlowBox">
+                    <property name="column-spacing">14</property>
+                    <property name="row-spacing">14</property>
+                    <property name="max-children-per-line">2</property>
+                    <property name="min-children-per-line">1</property>
+                    <property name="selection-mode">none</property>
+                    <property name="homogeneous">true</property>
+                    <property name="valign">start</property>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">vertical</property>
+                        <property name="spacing">14</property>
+                        <style>
+                          <class name="dashboard-column" />
+                        </style>
+                        <child>
+                          <object class="GtkBox">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">7</property>
+                            <style>
+                              <class name="device" />
+                            </style>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">Microfone</property>
+                                <property name="xalign">0</property>
+                                <style>
+                                  <class name="device-name" />
+                                </style>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="spacing">12</property>
+                                <style>
+                                  <class name="mixer-row" />
+                                </style>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">Volume do microfone</property>
+                                    <property name="xalign">0</property>
+                                    <property name="width-chars">16</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkScale" id="microphone">
+                                    <property name="adjustment">microphone_range</property>
+                                    <property name="digits">0</property>
+                                    <property name="draw-value">true</property>
+                                    <property name="value-pos">right</property>
+                                    <property name="hexpand">true</property>
+                                    <property name="tooltip-text">Ganho da entrada do Kraken</property>
+                                    <accessibility>
+                                      <property name="label">Volume do microfone</property>
+                                    </accessibility>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkButton" id="mic_mute">
+                                    <property name="label">Silenciar</property>
+                                    <property name="tooltip-text">Alternar mute do microfone</property>
+                                    <accessibility>
+                                      <property name="label">Alternar mute do microfone</property>
+                                    </accessibility>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkCheckButton" id="agc">
+                                <property name="label">Ganho automático do microfone</property>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">Ajuste o ganho da entrada física do Kraken.</property>
+                                <property name="xalign">0</property>
+                                <property name="wrap">true</property>
+                                <style>
+                                  <class name="muted" />
+                                </style>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <child>
+                          <object class="GtkBox">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">8</property>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">Reprodução</property>
+                                <property name="xalign">0</property>
+                                <property name="wrap">true</property>
+                                <style>
+                                  <class name="device-name" />
+                                </style>
+                              </object>
+                            </child>
+                            <style>
+                              <class name="device" />
+                            </style>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="spacing">12</property>
+                                <style>
+                                  <class name="mixer-row" />
+                                </style>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">Volume da saída</property>
+                                    <property name="xalign">0</property>
+                                    <property name="width-chars">16</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkScale" id="volume">
+                                    <property name="adjustment">volume_range</property>
+                                    <property name="digits">0</property>
+                                    <property name="draw-value">true</property>
+                                    <property name="value-pos">right</property>
+                                    <property name="hexpand">true</property>
+                                    <property name="tooltip-text">Volume da saída física do Kraken</property>
+                                    <accessibility>
+                                      <property name="label">Volume da saída</property>
+                                    </accessibility>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkButton" id="output_mute">
+                                    <property name="label">Silenciar</property>
+                                    <property name="tooltip-text">Alternar mute da saída</property>
+                                    <accessibility>
+                                      <property name="label">Alternar mute da saída</property>
+                                    </accessibility>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="spacing">12</property>
+                                <style>
+                                  <class name="mixer-row" />
+                                </style>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">Balanço estéreo</property>
+                                    <property name="xalign">0</property>
+                                    <property name="width-chars">16</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkScale" id="balance">
+                                    <property name="adjustment">balance_range</property>
+                                    <property name="digits">0</property>
+                                    <property name="draw-value">true</property>
+                                    <property name="value-pos">right</property>
+                                    <property name="hexpand">true</property>
+                                    <property name="tooltip-text">Esquerda, centro ou direita</property>
+                                    <accessibility>
+                                      <property name="label">Balanço estéreo</property>
+                                    </accessibility>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="orientation">vertical</property>
+                                <property name="spacing">8</property>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">THX 7.1</property>
+                                    <property name="xalign">0</property>
+                                    <style>
+                                      <class name="feature" />
+                                    </style>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkLabel" id="status">
+                                    <property name="label">Crie uma saída virtual para ouvir áudio multicanal no headset.</property>
+                                    <property name="xalign">0</property>
+                                    <property name="wrap">true</property>
+                                    <property name="selectable">true</property>
+                                    <style>
+                                      <class name="muted" />
+                                    </style>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkButton" id="toggle">
+                                <property name="label">Ativar THX 7.1</property>
+                                <property name="halign">start</property>
+                                <property name="sensitive">false</property>
+                                <style>
+                                  <class name="primary" />
+                                </style>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel" id="hid_status">
+                                <property name="label">Verificando botão físico…</property>
+                                <property name="xalign">0</property>
+                                <property name="wrap">true</property>
+                                <style>
+                                  <class name="muted" />
+                                </style>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkExpander" id="channel_controls">
+                                <property name="label">Canais e teste de áudio</property>
+                                <child>
+                                  <object class="GtkBox">
+                                    <property name="orientation">vertical</property>
+                                    <property name="spacing">7</property>
+                                    <property name="margin-top">8</property>
+                                    <child>
+                                      <object class="GtkBox">
+                                        <property name="spacing">10</property>
+                                        <child>
+                                          <object class="GtkDropDown" id="channel_select">
+                                            <property name="model">stereo</property>
+                                            <accessibility>
+                                              <property name="label">Canal de áudio</property>
+                                            </accessibility>
+                                          </object>
+                                        </child>
+                                        <child>
+                                          <object class="GtkButton" id="channel_test">
+                                            <property name="label">Testar canal</property>
+                                          </object>
+                                        </child>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkBox">
+                                        <property name="spacing">12</property>
+                                        <style>
+                                          <class name="mixer-row" />
+                                        </style>
+                                        <child>
+                                          <object class="GtkLabel">
+                                            <property name="label">Nível do canal</property>
+                                            <property name="xalign">0</property>
+                                            <property name="width-chars">16</property>
+                                          </object>
+                                        </child>
+                                        <child>
+                                          <object class="GtkScale" id="channel_gain">
+                                            <property name="adjustment">channel_gain_range</property>
+                                            <property name="digits">0</property>
+                                            <property name="draw-value">true</property>
+                                            <property name="value-pos">right</property>
+                                            <property name="hexpand">true</property>
+                                            <property name="tooltip-text">Ajuste do canal na saída virtual</property>
+                                            <accessibility>
+                                              <property name="label">Nível do canal</property>
+                                            </accessibility>
+                                          </object>
+                                        </child>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                    <child>
+                      <object class="GtkBox">
+                        <property name="orientation">vertical</property>
+                        <property name="spacing">14</property>
+                        <child>
+                          <object class="GtkBox">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">12</property>
+                            <style>
+                              <class name="device" />
+                            </style>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">Equalizador do microfone</property>
+                                <property name="xalign">0</property>
+                                <property name="wrap">true</property>
+                                <style>
+                                  <class name="device-name" />
+                                </style>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">Dez faixas · −12 dB a +12 dB</property>
+                                <property name="xalign">0</property>
+                                <property name="wrap">true</property>
+                                <style>
+                                  <class name="muted" />
+                                </style>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="orientation">horizontal</property>
+                                <property name="spacing">3</property>
+                                <style>
+                                  <class name="eq-slider-bank" />
+                                </style>
+                                <child>
+                                  <object class="GtkBox">
+                                    <property name="orientation">vertical</property>
+                                    <property name="spacing">4</property>
+                                    <style>
+                                      <class name="eq-band" />
+                                    </style>
+                                    <property name="hexpand">true</property>
+                                    <child>
+                                      <object class="GtkScale" id="eq_0">
+                                        <property name="adjustment">eq_adjust_0</property>
+                                        <property name="orientation">vertical</property>
+                                        <property name="draw-value">true</property>
+                                        <property name="digits">0</property>
+                                        <property name="value-pos">top</property>
+                                        <property name="inverted">true</property>
+                                        <property name="height-request">132</property>
+                                        <property name="halign">center</property>
+                                        <property name="tooltip-text">31 Hz</property>
+                                        <style>
+                                          <class name="band-scale" />
+                                        </style>
+                                        <accessibility>
+                                          <property name="label">31 Hz</property>
+                                        </accessibility>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkLabel">
+                                        <property name="label">31 Hz</property>
+                                        <style>
+                                          <class name="band-label" />
+                                        </style>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkBox">
+                                    <property name="orientation">vertical</property>
+                                    <property name="spacing">4</property>
+                                    <style>
+                                      <class name="eq-band" />
+                                    </style>
+                                    <property name="hexpand">true</property>
+                                    <child>
+                                      <object class="GtkScale" id="eq_1">
+                                        <property name="adjustment">eq_adjust_1</property>
+                                        <property name="orientation">vertical</property>
+                                        <property name="draw-value">true</property>
+                                        <property name="digits">0</property>
+                                        <property name="value-pos">top</property>
+                                        <property name="inverted">true</property>
+                                        <property name="height-request">132</property>
+                                        <property name="halign">center</property>
+                                        <property name="tooltip-text">63 Hz</property>
+                                        <style>
+                                          <class name="band-scale" />
+                                        </style>
+                                        <accessibility>
+                                          <property name="label">63 Hz</property>
+                                        </accessibility>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkLabel">
+                                        <property name="label">63 Hz</property>
+                                        <style>
+                                          <class name="band-label" />
+                                        </style>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkBox">
+                                    <property name="orientation">vertical</property>
+                                    <property name="spacing">4</property>
+                                    <style>
+                                      <class name="eq-band" />
+                                    </style>
+                                    <property name="hexpand">true</property>
+                                    <child>
+                                      <object class="GtkScale" id="eq_2">
+                                        <property name="adjustment">eq_adjust_2</property>
+                                        <property name="orientation">vertical</property>
+                                        <property name="draw-value">true</property>
+                                        <property name="digits">0</property>
+                                        <property name="value-pos">top</property>
+                                        <property name="inverted">true</property>
+                                        <property name="height-request">132</property>
+                                        <property name="halign">center</property>
+                                        <property name="tooltip-text">125 Hz</property>
+                                        <style>
+                                          <class name="band-scale" />
+                                        </style>
+                                        <accessibility>
+                                          <property name="label">125 Hz</property>
+                                        </accessibility>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkLabel">
+                                        <property name="label">125 Hz</property>
+                                        <style>
+                                          <class name="band-label" />
+                                        </style>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkBox">
+                                    <property name="orientation">vertical</property>
+                                    <property name="spacing">4</property>
+                                    <style>
+                                      <class name="eq-band" />
+                                    </style>
+                                    <property name="hexpand">true</property>
+                                    <child>
+                                      <object class="GtkScale" id="eq_3">
+                                        <property name="adjustment">eq_adjust_3</property>
+                                        <property name="orientation">vertical</property>
+                                        <property name="draw-value">true</property>
+                                        <property name="digits">0</property>
+                                        <property name="value-pos">top</property>
+                                        <property name="inverted">true</property>
+                                        <property name="height-request">132</property>
+                                        <property name="halign">center</property>
+                                        <property name="tooltip-text">250 Hz</property>
+                                        <style>
+                                          <class name="band-scale" />
+                                        </style>
+                                        <accessibility>
+                                          <property name="label">250 Hz</property>
+                                        </accessibility>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkLabel">
+                                        <property name="label">250 Hz</property>
+                                        <style>
+                                          <class name="band-label" />
+                                        </style>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkBox">
+                                    <property name="orientation">vertical</property>
+                                    <property name="spacing">4</property>
+                                    <style>
+                                      <class name="eq-band" />
+                                    </style>
+                                    <property name="hexpand">true</property>
+                                    <child>
+                                      <object class="GtkScale" id="eq_4">
+                                        <property name="adjustment">eq_adjust_4</property>
+                                        <property name="orientation">vertical</property>
+                                        <property name="draw-value">true</property>
+                                        <property name="digits">0</property>
+                                        <property name="value-pos">top</property>
+                                        <property name="inverted">true</property>
+                                        <property name="height-request">132</property>
+                                        <property name="halign">center</property>
+                                        <property name="tooltip-text">500 Hz</property>
+                                        <style>
+                                          <class name="band-scale" />
+                                        </style>
+                                        <accessibility>
+                                          <property name="label">500 Hz</property>
+                                        </accessibility>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkLabel">
+                                        <property name="label">500 Hz</property>
+                                        <style>
+                                          <class name="band-label" />
+                                        </style>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkBox">
+                                    <property name="orientation">vertical</property>
+                                    <property name="spacing">4</property>
+                                    <style>
+                                      <class name="eq-band" />
+                                    </style>
+                                    <property name="hexpand">true</property>
+                                    <child>
+                                      <object class="GtkScale" id="eq_5">
+                                        <property name="adjustment">eq_adjust_5</property>
+                                        <property name="orientation">vertical</property>
+                                        <property name="draw-value">true</property>
+                                        <property name="digits">0</property>
+                                        <property name="value-pos">top</property>
+                                        <property name="inverted">true</property>
+                                        <property name="height-request">132</property>
+                                        <property name="halign">center</property>
+                                        <property name="tooltip-text">1 kHz</property>
+                                        <style>
+                                          <class name="band-scale" />
+                                        </style>
+                                        <accessibility>
+                                          <property name="label">1 kHz</property>
+                                        </accessibility>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkLabel">
+                                        <property name="label">1 kHz</property>
+                                        <style>
+                                          <class name="band-label" />
+                                        </style>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkBox">
+                                    <property name="orientation">vertical</property>
+                                    <property name="spacing">4</property>
+                                    <style>
+                                      <class name="eq-band" />
+                                    </style>
+                                    <property name="hexpand">true</property>
+                                    <child>
+                                      <object class="GtkScale" id="eq_6">
+                                        <property name="adjustment">eq_adjust_6</property>
+                                        <property name="orientation">vertical</property>
+                                        <property name="draw-value">true</property>
+                                        <property name="digits">0</property>
+                                        <property name="value-pos">top</property>
+                                        <property name="inverted">true</property>
+                                        <property name="height-request">132</property>
+                                        <property name="halign">center</property>
+                                        <property name="tooltip-text">2 kHz</property>
+                                        <style>
+                                          <class name="band-scale" />
+                                        </style>
+                                        <accessibility>
+                                          <property name="label">2 kHz</property>
+                                        </accessibility>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkLabel">
+                                        <property name="label">2 kHz</property>
+                                        <style>
+                                          <class name="band-label" />
+                                        </style>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkBox">
+                                    <property name="orientation">vertical</property>
+                                    <property name="spacing">4</property>
+                                    <style>
+                                      <class name="eq-band" />
+                                    </style>
+                                    <property name="hexpand">true</property>
+                                    <child>
+                                      <object class="GtkScale" id="eq_7">
+                                        <property name="adjustment">eq_adjust_7</property>
+                                        <property name="orientation">vertical</property>
+                                        <property name="draw-value">true</property>
+                                        <property name="digits">0</property>
+                                        <property name="value-pos">top</property>
+                                        <property name="inverted">true</property>
+                                        <property name="height-request">132</property>
+                                        <property name="halign">center</property>
+                                        <property name="tooltip-text">4 kHz</property>
+                                        <style>
+                                          <class name="band-scale" />
+                                        </style>
+                                        <accessibility>
+                                          <property name="label">4 kHz</property>
+                                        </accessibility>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkLabel">
+                                        <property name="label">4 kHz</property>
+                                        <style>
+                                          <class name="band-label" />
+                                        </style>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkBox">
+                                    <property name="orientation">vertical</property>
+                                    <property name="spacing">4</property>
+                                    <style>
+                                      <class name="eq-band" />
+                                    </style>
+                                    <property name="hexpand">true</property>
+                                    <child>
+                                      <object class="GtkScale" id="eq_8">
+                                        <property name="adjustment">eq_adjust_8</property>
+                                        <property name="orientation">vertical</property>
+                                        <property name="draw-value">true</property>
+                                        <property name="digits">0</property>
+                                        <property name="value-pos">top</property>
+                                        <property name="inverted">true</property>
+                                        <property name="height-request">132</property>
+                                        <property name="halign">center</property>
+                                        <property name="tooltip-text">8 kHz</property>
+                                        <style>
+                                          <class name="band-scale" />
+                                        </style>
+                                        <accessibility>
+                                          <property name="label">8 kHz</property>
+                                        </accessibility>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkLabel">
+                                        <property name="label">8 kHz</property>
+                                        <style>
+                                          <class name="band-label" />
+                                        </style>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkBox">
+                                    <property name="orientation">vertical</property>
+                                    <property name="spacing">4</property>
+                                    <style>
+                                      <class name="eq-band" />
+                                    </style>
+                                    <property name="hexpand">true</property>
+                                    <child>
+                                      <object class="GtkScale" id="eq_9">
+                                        <property name="adjustment">eq_adjust_9</property>
+                                        <property name="orientation">vertical</property>
+                                        <property name="draw-value">true</property>
+                                        <property name="digits">0</property>
+                                        <property name="value-pos">top</property>
+                                        <property name="inverted">true</property>
+                                        <property name="height-request">132</property>
+                                        <property name="halign">center</property>
+                                        <property name="tooltip-text">16 kHz</property>
+                                        <style>
+                                          <class name="band-scale" />
+                                        </style>
+                                        <accessibility>
+                                          <property name="label">16 kHz</property>
+                                        </accessibility>
+                                      </object>
+                                    </child>
+                                    <child>
+                                      <object class="GtkLabel">
+                                        <property name="label">16 kHz</property>
+                                        <style>
+                                          <class name="band-label" />
+                                        </style>
+                                      </object>
+                                    </child>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="orientation">horizontal</property>
+                                <property name="spacing">6</property>
+                                <child>
+                                  <object class="GtkButton" id="eq_apply">
+                                    <property name="label">Aplicar EQ</property>
+                                    <property name="halign">start</property>
+                                    <style>
+                                      <class name="primary" />
+                                    </style>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkButton" id="eq_reset">
+                                    <property name="label">Zerar</property>
+                                    <property name="halign">start</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkButton" id="eq_off">
+                                    <property name="label">Desativar</property>
+                                    <property name="halign">start</property>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel" id="eq_status">
+                                <property name="label">Ative o EQ para criar uma entrada de microfone separada.</property>
+                                <property name="xalign">0</property>
+                                <property name="wrap">true</property>
+                                <style>
+                                  <class name="muted" />
+                                </style>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                        <style>
+                          <class name="dashboard-column" />
+                        </style>
+                        <child>
+                          <object class="GtkBox">
+                            <property name="orientation">vertical</property>
+                            <property name="spacing">8</property>
+                            <style>
+                              <class name="device" />
+                            </style>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">Retorno no fone</property>
+                                <property name="xalign">0</property>
+                                <property name="wrap">true</property>
+                                <style>
+                                  <class name="device-name" />
+                                </style>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkLabel">
+                                <property name="label">Ouça a sua voz pelo monitoramento direto do Kraken.</property>
+                                <property name="xalign">0</property>
+                                <property name="wrap">true</property>
+                                <style>
+                                  <class name="muted" />
+                                </style>
+                              </object>
+                            </child>
+                            <child>
+                              <object class="GtkBox">
+                                <property name="spacing">12</property>
+                                <style>
+                                  <class name="mixer-row" />
+                                </style>
+                                <child>
+                                  <object class="GtkLabel">
+                                    <property name="label">Retorno do microfone</property>
+                                    <property name="xalign">0</property>
+                                    <property name="width-chars">16</property>
+                                  </object>
+                                </child>
+                                <child>
+                                  <object class="GtkScale" id="sidetone">
+                                    <property name="adjustment">sidetone_range</property>
+                                    <property name="digits">0</property>
+                                    <property name="draw-value">true</property>
+                                    <property name="value-pos">right</property>
+                                    <property name="hexpand">true</property>
+                                    <property name="tooltip-text">Quanto da sua voz você ouve no próprio fone</property>
+                                    <accessibility>
+                                      <property name="label">Retorno do microfone</property>
+                                    </accessibility>
+                                  </object>
+                                </child>
+                              </object>
+                            </child>
+                          </object>
+                        </child>
+                      </object>
+                    </child>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel" id="mixer_status">
+                    <property name="label" />
+                    <property name="xalign">0</property>
+                    <property name="wrap">true</property>
+                    <style>
+                      <class name="muted" />
+                    </style>
+                  </object>
+                </child>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+  </object>
+</interface>
