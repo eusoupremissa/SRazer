@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.eusoupremissa.SRazer</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <name>SRazer</name>
+  <summary>Experimental Razer headset audio controls</summary>
+  <description>
+    <p>SRazer provides stereo and spatial audio controls, independent playback and microphone equalizers, and a native Linux interface in nine languages.</p>
+    <p>This is an experimental prerelease. The Razer Kraken Ultimate is the only headset tested on hardware. THX spatial audio requires a locally generated profile from the original engine.</p>
+  </description>
+  <developer id="io.github.eusoupremissa"><name>Eduardo</name></developer>
+  <launchable type="desktop-id">io.github.eusoupremissa.SRazer.desktop</launchable>
+  <provides><binary>srazer</binary></provides>
+  <url type="homepage">https://github.com/eusoupremissa/SRazer</url>
+  <url type="bugtracker">https://github.com/eusoupremissa/SRazer/issues</url>
+  <categories><category>AudioVideo</category><category>Audio</category></categories>
+  <screenshots><screenshot type="default">
+    <caption>Spatial audio controls</caption>
+    <image>https://raw.githubusercontent.com/eusoupremissa/SRazer/main/assets/readme/spatial-light.png</image>
+  </screenshot></screenshots>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="0.1.1" date="2026-12-04" type="development">
+    <description><p>Interface translations, equalizer and THX improvements, and signed prerelease package repositories for x86-64 and ARM64.</p></description>
+  </release></releases>
+</component>

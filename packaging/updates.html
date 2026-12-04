@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>SRazer prerelease updates</title>
+<style>body{font:18px system-ui;max-width:900px;margin:3rem auto;padding:0 1rem;background:#111;color:#eee}a{color:#79efaa}pre{overflow:auto;background:#222;padding:1rem;font-size:14px}img{width:96px}code{font-size:.9em}</style>
+<img src="icons/srazer.png" alt="SRazer icon">
+<h1>SRazer prerelease updates</h1>
+<p>Experimental packages for x86-64 and ARM64. Enabling this repository opts into future prereleases. These are not stable releases.</p>
+<p>Requires Ubuntu 24.04 or a compatible current distribution, PipeWire, GTK 4 and GLib 2.80 or newer. The Razer Kraken Ultimate is the only headset tested on hardware.</p>
+<h2>Signing key</h2>
+<p><a href="repository-key.asc">Download public key</a>. Verify the fingerprint before trusting it:</p>
+<pre>91D9 BA4B 0BC7 41CE 33B3 7780 32A0 CCAA 66AD A47A</pre>
+<h2>Ubuntu / Debian compatible systems</h2>
+<p>Set up once:</p>
+<pre>curl -fL https://eusoupremissa.github.io/SRazer/repository-key.asc -o /tmp/srazer.asc
+gpg --show-keys --with-fingerprint /tmp/srazer.asc
+sudo install -Dm644 /tmp/srazer.asc /etc/apt/keyrings/srazer.asc
+curl -fL https://eusoupremissa.github.io/SRazer/srazer-prerelease.sources -o /tmp/srazer-prerelease.sources
+sudo install -m644 /tmp/srazer-prerelease.sources /etc/apt/sources.list.d/srazer-prerelease.sources
+sudo apt update
+sudo apt install srazer</pre>
+<p>Future updates: <code>sudo apt update &amp;&amp; sudo apt upgrade</code>.</p>
+<h2>Fedora / DNF compatible systems</h2>
+<pre>curl -fL https://eusoupremissa.github.io/SRazer/repository-key.asc -o /tmp/srazer.asc
+gpg --show-keys --with-fingerprint /tmp/srazer.asc
+sudo rpm --import /tmp/srazer.asc
+curl -fL https://eusoupremissa.github.io/SRazer/srazer-prerelease.repo -o /tmp/srazer-prerelease.repo
+sudo install -m644 /tmp/srazer-prerelease.repo /etc/yum.repos.d/srazer-prerelease.repo
+sudo dnf install srazer</pre>
+<p>Future updates: <code>sudo dnf upgrade --refresh srazer</code>.</p>
+<h2>GNOME Software</h2>
+<p>After the repository is enabled, refresh GNOME Software. Installation and updates use the distribution's PackageKit backend, which must be installed and enabled. Signed AppStream metadata and icons are published for both architectures. Availability of graphical updates depends on your distribution's native package support.</p>
+<h2>AppImage</h2>
+<p><a href="https://github.com/eusoupremissa/SRazer/releases">Download portable AppImages and signed checksums</a>. APT and DNF update installed DEB/RPM packages; they do not update portable AppImages.</p>
+<p>THX needs a locally generated profile; proprietary OEM files are not distributed. <a href="https://github.com/eusoupremissa/SRazer#thx-setup-and-research">Setup and research</a>.</p>
+<h2>Disable prerelease updates</h2>
+<p>Remove <code>/etc/apt/sources.list.d/srazer-prerelease.sources</code> or set <code>enabled=0</code> in <code>/etc/yum.repos.d/srazer-prerelease.repo</code>. This does not uninstall SRazer.</p>
+</html>

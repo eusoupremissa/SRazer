@@ -5,3 +5,6 @@ target/
 /dist/
 
 /AGENTS.md
+
+# Generated package repository
+/public/

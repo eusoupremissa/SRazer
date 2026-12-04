@@ -22,6 +22,12 @@ The packages target Ubuntu 24.04 and current compatible distributions. SRazer ne
 
 The native packages add SRazer to the applications menu and install the Kraken Ultimate HID rule. Reconnect the headset after installation. The AppImage creates its menu shortcut on first launch. For hardware button and LED access with the AppImage, install [the udev rule](70-kraken-spatial.rules) under `/etc/udev/rules.d/` and reconnect the headset.
 
+## Prerelease repository updates
+
+[Enable the signed APT or DNF prerelease repository](https://eusoupremissa.github.io/SRazer/) once to receive future experimental versions through your package manager. Both x86-64 and ARM64 are supported. The setup page contains the public signing key, its fingerprint, installation commands and instructions to disable the channel.
+
+After setup, use `sudo apt update && sudo apt upgrade` or `sudo dnf upgrade --refresh srazer`. GNOME Software can show the application, icon and updates when the distribution has its native PackageKit backend enabled. AppStream catalogs are included in both repositories. AppImages remain portable downloads and are not managed by APT/DNF. This channel contains **prereleases**, not stable releases.
+
 ## Audio controls
 
 - **THX 7.1 works on Linux** with a local profile measured from the original Kraken Ultimate THX engine. SRazer processes eight channels at 48 kHz and switches to its virtual output. Stereo switches back to the physical Razer output.

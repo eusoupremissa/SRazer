@@ -17,7 +17,8 @@ esac
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$PWD/target}"
-cargo test --locked
+cargo test --locked --release
+cargo test --locked --release --manifest-path desktop/Cargo.toml
 cargo build --locked --release
 cargo build --locked --release --manifest-path desktop/Cargo.toml
 
@@ -30,6 +31,8 @@ install -Dm755 "$CARGO_TARGET_DIR/release/srazer" "$payload/usr/bin/srazer"
 install -Dm755 "$CARGO_TARGET_DIR/release/srazer-desktop" "$payload/usr/libexec/srazer/srazer-ui"
 strip --strip-unneeded "$payload/usr/bin/srazer" "$payload/usr/libexec/srazer/srazer-ui"
 install -Dm644 "packaging/$id.desktop" "$payload/usr/share/applications/$id.desktop"
+install -Dm644 "packaging/$id.metainfo.xml" "$payload/usr/share/metainfo/$id.metainfo.xml"
+appstreamcli validate --no-net "$payload/usr/share/metainfo/$id.metainfo.xml"
 install -Dm644 assets/srazer.png "$payload/$icon"
 install -Dm644 70-kraken-spatial.rules "$payload/usr/lib/udev/rules.d/70-kraken-spatial.rules"
 install -Dm644 LICENSE "$payload/usr/share/licenses/srazer/LICENSE"
@@ -47,6 +50,8 @@ rpmbuild -bb --define "_topdir $rpm_dir" --define "srazer_version $version" \
     --define "payload $payload" --define '__os_install_post %{nil}' packaging/srazer.spec
 rpm_file="$rpm_dir/RPMS/$arch/srazer-$version-1.$arch.rpm"
 rpm -qlp "$rpm_file" | grep -Fx "/usr/share/applications/$id.desktop"
+rpm -qlp "$rpm_file" | grep -Fx "/$icon"
+rpm -qlp "$rpm_file" | grep -Fx "/usr/share/metainfo/$id.metainfo.xml"
 install -m644 "$rpm_file" "$output/"
 
 mkdir "$payload/DEBIAN"
@@ -64,6 +69,8 @@ CONTROL
 deb_file="$output/srazer_${version}_${deb_arch}.deb"
 dpkg-deb --root-owner-group --build "$payload" "$deb_file"
 test "$(dpkg-deb -f "$deb_file" Architecture)" = "$deb_arch"
+dpkg-deb --fsys-tarfile "$deb_file" | tar -tf - > "$stage/deb-files"
+grep -Fx "./$icon" "$stage/deb-files"
 rm -r "$payload/DEBIAN"
 
 install -m755 packaging/AppRun "$payload/AppRun"
@@ -75,6 +82,7 @@ ARCH="$arch" APPIMAGE_EXTRACT_AND_RUN=1 "${APPIMAGETOOL:-appimagetool}" "$payloa
 (
     cd "$stage"
     "$appimage" --appimage-extract >/dev/null
+    cmp "$payload/.DirIcon" squashfs-root/.DirIcon
     cmp "$payload/usr/bin/srazer" squashfs-root/usr/bin/srazer
     cmp "$payload/usr/share/applications/$id.desktop" "squashfs-root/$id.desktop"
 )

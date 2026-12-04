@@ -25,3 +25,5 @@ cp -a "%{payload}/." "%{buildroot}/"
 /usr/lib/udev/rules.d/70-kraken-spatial.rules
 /usr/share/applications/io.github.eusoupremissa.SRazer.desktop
 /usr/share/icons/hicolor/256x256/apps/io.github.eusoupremissa.SRazer.png
+
+/usr/share/metainfo/io.github.eusoupremissa.SRazer.metainfo.xml
