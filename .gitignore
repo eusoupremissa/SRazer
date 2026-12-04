@@ -3,3 +3,5 @@ target/
 /libexec/srazer-ui
 /srazer-diagnostics.exe
 /dist/
+
+/AGENTS.md

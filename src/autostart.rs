@@ -70,7 +70,7 @@ pub fn set_enabled(enable: bool) -> io::Result<()> {
             Ok(())
         };
     }
-    save(&path, &desktop_entry(&launcher_path()?, None)?)
+    save(&path, &desktop_entry(&launcher_path()?, None, false)?)
 }
 
 fn launcher_path() -> io::Result<PathBuf> {
@@ -98,7 +98,8 @@ pub fn register_window_icon() -> io::Result<()> {
     let icon = data.join("srazer/srazer.png");
     fs::create_dir_all(icon.parent().unwrap())?;
     fs::write(&icon, include_bytes!("../assets/srazer.png"))?;
-    save(&entry, &desktop_entry(&launcher_path()?, Some(&icon))?)
+    let no_display = previous.as_ref().is_some_and(|entry| entry.boolean(GROUP, "NoDisplay").unwrap_or(false));
+    save(&entry, &desktop_entry(&launcher_path()?, Some(&icon), no_display)?)
 }
 
 fn save(path: &Path, contents: &str) -> io::Result<()> {
@@ -119,7 +120,7 @@ fn save(path: &Path, contents: &str) -> io::Result<()> {
 }
 
 /// Quotes the executable according to both Exec and desktop-entry escaping rules.
-fn desktop_entry(executable: &Path, window_icon: Option<&Path>) -> io::Result<String> {
+fn desktop_entry(executable: &Path, window_icon: Option<&Path>, no_display: bool) -> io::Result<String> {
     let path = executable
         .to_str()
         .filter(|path| !path.chars().any(char::is_control))
@@ -156,6 +157,7 @@ fn desktop_entry(executable: &Path, window_icon: Option<&Path>) -> io::Result<St
         entry.set_string(GROUP, "Categories", "AudioVideo;Audio;");
         entry.set_boolean(GROUP, "Terminal", false);
     }
+    if no_display { entry.set_boolean(GROUP, "NoDisplay", true); }
     entry.set_boolean(GROUP, OWNER, true);
     Ok(entry.to_data().to_string())
 }
@@ -166,7 +168,7 @@ mod tests {
 
     #[test]
     fn desktop_entry_exposes_a_menu_launcher_with_the_taskbar_icon() {
-        let data = desktop_entry(Path::new("/tmp/srazer"), Some(Path::new("/tmp/srazer.png"))).unwrap();
+        let data = desktop_entry(Path::new("/tmp/srazer"), Some(Path::new("/tmp/srazer.png")), false).unwrap();
         let entry = KeyFile::new();
         entry.load_from_data(&data, KeyFileFlags::NONE).unwrap();
         assert_eq!(entry.string(GROUP, "StartupWMClass").unwrap(), "io.github.eusoupremissa.SRazer");
@@ -176,11 +178,22 @@ mod tests {
         assert!(!entry.string(GROUP, "Exec").unwrap().contains("--daemon"));
     }
 
+    /// Keeps a user's hidden menu entry hidden when registering the window icon again.
+    #[test]
+    fn hidden_menu_entry_retains_icon_and_executable() {
+        let data = desktop_entry(Path::new("/tmp/srazer"), Some(Path::new("/tmp/srazer.png")), true).unwrap();
+        let entry = KeyFile::new();
+        entry.load_from_data(&data, KeyFileFlags::NONE).unwrap();
+        assert!(entry.boolean(GROUP, "NoDisplay").unwrap());
+        assert_eq!(entry.string(GROUP, "Icon").unwrap(), "/tmp/srazer.png");
+        assert_eq!(entry.string(GROUP, "Exec").unwrap(), "\"/tmp/srazer\"");
+    }
+
     /// Checks that spaces and reserved Exec characters survive the Desktop Entry parser.
     #[test]
     fn launcher_preserves_executable_path() {
         let executable = Path::new("/tmp/Minha Pasta/srazer%$");
-        let data = desktop_entry(executable, None).unwrap();
+        let data = desktop_entry(executable, None, false).unwrap();
         let parsed = KeyFile::new();
         parsed.load_from_data(&data, KeyFileFlags::NONE).unwrap();
         assert_eq!(

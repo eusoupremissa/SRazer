@@ -31,6 +31,9 @@ fn validated_thx_profile() -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 
+/// Checks the same profile bytes used at activation, so corrupt files are never advertised as ready.
+pub fn thx_profile_ready() -> bool { validated_thx_profile().is_ok() }
+
 /// Accepts the bounded 48 kHz, 16-channel layout emitted by the profile validator.
 fn is_thx_profile(bytes: &[u8]) -> bool {
     let Some(data) = bytes.len().checked_sub(68) else { return false; };
@@ -41,7 +44,9 @@ fn is_thx_profile(bytes: &[u8]) -> bool {
         || bytes[16..20] != 40_u32.to_le_bytes()
         || bytes[20..24] != [0xfe, 0xff, 16, 0]
         || bytes[24..28] != 48000_u32.to_le_bytes()
+        || bytes[28..32] != (48000_u32 * 64).to_le_bytes()
         || bytes[32..40] != [64, 0, 32, 0, 22, 0, 32, 0]
+        || bytes[40..44] != [0; 4]
         || bytes[44..60] != [3, 0, 0, 0, 0, 0, 16, 0, 128, 0, 0, 170, 0, 56, 155, 113]
         || &bytes[60..64] != b"data"
         || bytes[64..68] != (data as u32).to_le_bytes()
@@ -67,7 +72,7 @@ pub struct Headset {
     pub output_is_kraken: bool,
     pub published: Option<Endpoint>,
     pub spatial_streams: usize,
-    pub microphone_eq: bool,
+    pub microphone_eq: Option<Endpoint>,
     pub playback_equalizer: Option<Endpoint>,
     pub output: Option<Endpoint>,
     pub microphone: Option<Endpoint>,
@@ -130,11 +135,7 @@ pub fn scan_for(selection: Option<u64>) -> Result<Headset, String> {
         published,
         spatial_streams,
         playback_equalizer: find_node(&playback_eq_name()),
-        microphone_eq: objects.iter().any(|object| {
-            object["type"] == "PipeWire:Interface:Node"
-                && object["info"]["props"]["node.name"]
-                    == format!("kraken_spatial_mic_eq_{}", std::process::id())
-        }),
+        microphone_eq: find_node(&format!("kraken_spatial_mic_eq_{}", std::process::id())),
         active_sink,
         configured_sink: default_sink(&objects, DEFAULT_KEY),
     })
@@ -272,9 +273,12 @@ fn razer_nodes(objects: &[Value], class: &str, product: Option<u64>) -> Vec<Endp
 
 /// Parses the numeric or hex-string USB identifiers published by PipeWire.
 fn usb_id(value: &Value) -> Option<u64> {
-    value
-        .as_u64()
-        .or_else(|| u64::from_str_radix(value.as_str()?.strip_prefix("0x")?, 16).ok())
+    value.as_u64().or_else(|| {
+        let text = value.as_str()?;
+        if let Some(hex) = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X")) {
+            u64::from_str_radix(hex, 16).ok()
+        } else { text.parse().ok() }
+    })
 }
 
 /// Names the virtual sink for this application process.
@@ -368,9 +372,15 @@ fn eq_headroom(gains: [i32; 10]) -> f64 {
 }
 
 /// Encodes only filter gains and headroom, leaving node volume and mute untouched.
-pub fn playback_eq_params(gains: [i32; 10]) -> String {
+pub fn playback_eq_params(gains: [i32; 10]) -> String { equalizer_params(gains, &["L", "R"]) }
+
+/// Updates the running mono graph without destroying its endpoint or application links.
+pub fn microphone_eq_params(gains: [i32; 10]) -> String { equalizer_params(gains, &[""]) }
+
+/// Shares the exact control names used by the generated mono and stereo graphs.
+fn equalizer_params(gains: [i32; 10], prefixes: &[&str]) -> String {
     let mut props = String::from("{ params = [");
-    for side in ["L", "R"] {
+    for side in prefixes {
         write!(props, r#" "{side}trim:Mult" {:.8}"#, eq_headroom(gains)).unwrap();
         for (index, gain) in gains.into_iter().enumerate() {
             write!(props, r#" "{side}eq{index}:Gain" {gain}.0"#).unwrap();
@@ -593,6 +603,60 @@ mod tests {
         assert_eq!(active_stream_count(nodes.as_array().unwrap(), 10), 1);
         assert_eq!(active_stream_count(nodes.as_array().unwrap(), 11), 1);
         assert_eq!(active_stream_count(nodes.as_array().unwrap(), 12), 0);
+    }
+
+    /// Rejects malformed headers, non-finite samples and missing ears before activation.
+    #[test]
+    fn validates_all_profile_channels_and_header_fields() {
+        let data = 4096 * 16 * 4;
+        let mut bytes = vec![0; 68 + data];
+        bytes[..4].copy_from_slice(b"RIFF");
+        bytes[4..8].copy_from_slice(&(60 + data as u32).to_le_bytes());
+        bytes[8..16].copy_from_slice(b"WAVEfmt ");
+        bytes[16..20].copy_from_slice(&40_u32.to_le_bytes());
+        bytes[20..24].copy_from_slice(&[0xfe, 0xff, 16, 0]);
+        bytes[24..28].copy_from_slice(&48000_u32.to_le_bytes());
+        bytes[28..32].copy_from_slice(&(48000_u32 * 64).to_le_bytes());
+        bytes[32..40].copy_from_slice(&[64, 0, 32, 0, 22, 0, 32, 0]);
+        bytes[44..60].copy_from_slice(&[3, 0, 0, 0, 0, 0, 16, 0, 128, 0, 0, 170, 0, 56, 155, 113]);
+        bytes[60..64].copy_from_slice(b"data");
+        bytes[64..68].copy_from_slice(&(data as u32).to_le_bytes());
+        for sample in bytes[68..132].chunks_exact_mut(4) { sample.copy_from_slice(&0.25_f32.to_le_bytes()); }
+        assert!(is_thx_profile(&bytes));
+        for index in [4, 24, 28, 32, 40, 44, 64] {
+            let mut malformed = bytes.clone(); malformed[index] ^= 1;
+            assert!(!is_thx_profile(&malformed), "header byte {index}");
+        }
+        let mut missing_ear = bytes.clone(); missing_ear[68..72].fill(0);
+        assert!(!is_thx_profile(&missing_ear));
+        let mut invalid = bytes.clone(); invalid[68..72].copy_from_slice(&f32::NAN.to_le_bytes());
+        assert!(!is_thx_profile(&invalid));
+        assert!(!is_thx_profile(&bytes[..bytes.len() - 1]));
+        bytes.push(0); assert!(!is_thx_profile(&bytes));
+    }
+
+    /// Keeps every gain on its own mono band without writing volume or mute controls.
+    #[test]
+    fn live_microphone_eq_uses_mono_control_names() {
+        let params = microphone_eq_params([2; 10]);
+        assert_eq!(params.matches(":Gain").count(), 10);
+        assert!(params.contains("\"trim:Mult\""));
+        assert!(params.contains("\"eq9:Gain\" 2.0"));
+        assert!(!params.contains("channelVolumes") && !params.contains("mute"));
+        assert!(!params.contains("Leq"));
+        let stereo = playback_eq_params([2; 10]);
+        assert_eq!(stereo.matches(":Gain").count(), 20);
+    }
+
+    /// PipeWire may encode USB identifiers as JSON numbers, decimal strings or hex strings.
+    #[test]
+    fn accepts_numeric_usb_identifiers_without_name_matching() {
+        for value in [json!(5426), json!("5426"), json!("0x1532"), json!("0X1532")] {
+            assert_eq!(usb_id(&value), Some(0x1532));
+        }
+        for value in [json!("Razer"), json!(-1), Value::Null, json!("0xno")] {
+            assert_eq!(usb_id(&value), None);
+        }
     }
 
     #[test]

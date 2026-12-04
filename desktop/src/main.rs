@@ -1,4 +1,10 @@
 mod scene;
+mod i18n;
+mod equalizer;
+
+use equalizer::Equalizer;
+
+use i18n::{Language, Locale, LANGUAGES};
 
 use gpui::{App, Application, Bounds, Context, Div, Hsla, MouseButton, Window, WindowBounds,
     WindowOptions, canvas, div, linear_color_stop, linear_gradient, prelude::*, px, rgb, size};
@@ -10,14 +16,6 @@ const CHANNELS: [&str; 8] = ["Frontal E", "Frontal D", "Central", "Subwoofer",
     "Traseiro E", "Traseiro D", "Lateral E", "Lateral D"];
 const BANDS: [&str; 10] = ["31 Hz", "63 Hz", "125 Hz", "250 Hz", "500 Hz",
     "1 kHz", "2 kHz", "4 kHz", "8 kHz", "16 kHz"];
-
-const EQ_PRESETS: [(&str, [i32; 10]); 5] = [
-    ("Plano", [0; 10]),
-    ("Jogo", [0, 0, -2, -2, -1, 1, 3, 4, 2, 0]),
-    ("Filme", [4, 3, 2, 0, -1, 0, 2, 3, 2, 1]),
-    ("Música", [3, 2, 0, -1, -2, 0, 1, 2, 3, 2]),
-    ("Voz", [-4, -3, -2, 0, 1, 3, 4, 2, 0, -1]),
-];
 
 #[derive(Clone, Copy)]
 struct Colors {
@@ -44,6 +42,11 @@ struct Studio {
     problem: String,
     busy: bool,
     dark: bool,
+    locale: Locale,
+    language_menu: bool,
+    language_error: Option<String>,
+    language_focus: gpui::FocusHandle,
+    language_options: Vec<gpui::FocusHandle>,
     page: usize,
     channel: usize,
     band: usize,
@@ -51,8 +54,8 @@ struct Studio {
     eq_focus: gpui::FocusHandle,
     startup_focus: gpui::FocusHandle,
     eq_microphone: bool,
-    eq_preset: usize,
-    gains: [i32; 10],
+    equalizer: Equalizer,
+    channel_focus: Vec<gpui::FocusHandle>,
 }
 
 impl Studio {
@@ -65,7 +68,7 @@ impl Studio {
                     let snapshot = runtime.spawn(async move { request(&path, "status") }).await;
                     if entity.update(cx, |studio, cx| {
                         match snapshot {
-                            Ok(value) => studio.snapshot = value,
+                            Ok(value) => studio.update_snapshot(value),
                             Err(error) => studio.problem = error,
                         }
                         cx.notify();
@@ -79,7 +82,10 @@ impl Studio {
                 "balance":0,"microphone":70,"sidetone":26,"channels":[64,64],"outputs":[{"id":1,"description":"Headset estéreo"}]})
         } else { Value::Null };
         Self { backend, snapshot, problem: String::new(), busy: false,
-            dark, page: 0, channel: 0, band: 0, eq_dragging: false, eq_focus: cx.focus_handle(), startup_focus: cx.focus_handle(), eq_microphone: false, eq_preset: 0, gains: [0; 10] }
+            dark, locale: Locale::new(), language_menu: false, language_error: None,
+            language_focus: cx.focus_handle(), language_options: (0..10).map(|_| cx.focus_handle()).collect(),
+            page: 0, channel: 0, band: 0, eq_dragging: false, eq_focus: cx.focus_handle(), startup_focus: cx.focus_handle(), eq_microphone: false, equalizer: Equalizer::default(),
+            channel_focus: (0..CHANNELS.len()).map(|_| cx.focus_handle()).collect() }
     }
 
     fn send(&mut self, verb: impl Into<String>, cx: &mut Context<Self>) {
@@ -98,13 +104,22 @@ impl Studio {
             let _ = entity.update(cx, |studio, cx| {
                 studio.busy = false;
                 match result {
-                    Ok(status) => studio.snapshot = status,
+                    Ok(status) => studio.update_snapshot(status),
                     Err(error) => studio.problem = error,
                 }
                 cx.notify();
             });
         }).detach();
     }
+
+    /// Restores each EQ buffer on first connection without overwriting unsent edits.
+    fn update_snapshot(&mut self, status: Value) {
+        self.equalizer.restore(&status);
+        self.snapshot = status;
+    }
+
+    /// Reads only the curve belonging to the visible signal path.
+    fn gains(&self) -> [i32; 10] { self.equalizer.curve(self.eq_microphone) }
 
     fn number(&self, name: &str) -> Option<i32> {
         self.snapshot[name].as_f64().map(|value| value.round() as i32)
@@ -113,17 +128,20 @@ impl Studio {
     fn flag(&self, name: &str) -> bool { self.snapshot[name].as_bool() == Some(true) }
 
     fn label(&self, text: impl Into<gpui::SharedString>, color: Colors) -> Div {
-        div().text_size(px(13.)).text_color(color.muted).child(text.into())
+        let text = text.into();
+        div().text_size(px(13.)).text_color(color.muted)
+            .child(gpui::SharedString::from(self.text(text.as_ref()).to_owned()))
     }
 
     fn action(&self, id: &'static str, text: impl Into<gpui::SharedString>, active: bool,
         color: Colors, run: impl Fn(&mut Self, &mut Context<Self>) + 'static,
         cx: &mut Context<Self>) -> impl IntoElement {
+        let text = text.into();
         div().id(id).cursor_pointer().px(px(8.)).py(px(6.))
             .border_1().border_color(color.muted.opacity(0.72)).text_size(px(13.))
             .when(active, |this| this.bg(color.selected).text_color(color.inverse))
             .when(!active, |this| this.hover(|style| style.bg(color.ink.opacity(0.11))))
-            .child(text.into()).on_click(cx.listener(move |studio, _, _, cx| run(studio, cx)))
+            .child(gpui::SharedString::from(self.text(text.as_ref()).to_owned())).on_click(cx.listener(move |studio, _, _, cx| run(studio, cx)))
     }
 
     fn setting(&self, id: &'static str, label: &'static str, value: Option<i32>, min: i32, max: i32,
@@ -170,6 +188,70 @@ impl Studio {
                 }).size_full()))
     }
 
+    /// Translates presentation text without changing device commands or identifiers.
+    fn text<'a>(&self, source: &'a str) -> &'a str { self.locale.language().text(source) }
+
+    /// Opens the language choices with keyboard focus, or returns to the trigger.
+    fn toggle_languages(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.language_menu = !self.language_menu;
+        window.focus(if self.language_menu { &self.language_options[0] } else { &self.language_focus });
+        cx.notify();
+    }
+
+    /// Persists the user's choice and redraws without sending anything to the daemon.
+    fn select_language(&mut self, selected: Option<Language>, window: &mut Window, cx: &mut Context<Self>) {
+        match self.locale.select(selected, self.backend.is_some()) {
+            Ok(()) => {
+                self.language_menu = false;
+                self.language_error = None;
+                window.focus(&self.language_focus);
+            }
+            Err(error) => self.language_error = Some(format!("{} {error}", self.text("Não foi possível salvar o idioma."))),
+        }
+        cx.notify();
+    }
+
+    /// Keeps language selection discoverable in every tab.
+    fn language_button(&self, color: Colors, cx: &mut Context<Self>) -> impl IntoElement {
+        div().id("language").track_focus(&self.language_focus).tab_index(0)
+            .cursor_pointer().px(px(8.)).py(px(6.)).border_1().border_color(color.muted)
+            .text_size(px(14.)).focus(|el| el.border_color(color.accent))
+            .hover(|el| el.bg(color.ink.opacity(0.08)))
+            .child(format!("{}: {}", self.text("Idioma"), self.locale.language().name))
+            .on_click(cx.listener(|s, _, window, cx| s.toggle_languages(window, cx)))
+            .on_key_down(cx.listener(|s, event: &gpui::KeyDownEvent, window, cx| {
+                if matches!(event.keystroke.key.as_str(), "enter" | "space") {
+                    s.toggle_languages(window, cx);
+                }
+            }))
+    }
+
+    /// Offers automatic detection and all languages in their own names.
+    fn language_picker(&self, color: Colors, cx: &mut Context<Self>) -> impl IntoElement {
+        div().flex().flex_wrap().gap(px(6.)).px(px(28.)).py(px(10.))
+            .border_b_1().border_color(color.muted.opacity(0.35))
+            .children(std::iter::once(None).chain(LANGUAGES.into_iter().map(Some))
+                .enumerate().map(|(index, language)| {
+                    let label = language.map_or(self.text("Automático"), |language| language.name);
+                    div().id(("language-option", index)).track_focus(&self.language_options[index]).tab_index(0)
+                        .cursor_pointer().px(px(10.)).py(px(6.)).border_1().border_color(color.muted)
+                        .text_size(px(14.)).focus(|el| el.border_color(color.accent))
+                        .when(self.locale.selected == language, |el| el.bg(color.selected).text_color(color.inverse))
+                        .hover(|el| el.bg(color.ink.opacity(0.11)))
+                        .child(label)
+                        .on_click(cx.listener(move |s, _, window, cx| s.select_language(language, window, cx)))
+                        .on_key_down(cx.listener(move |s, event: &gpui::KeyDownEvent, window, cx| {
+                            match event.keystroke.key.as_str() {
+                                "enter" | "space" => s.select_language(language, window, cx),
+                                "escape" => s.toggle_languages(window, cx),
+                                "right" | "down" => window.focus(&s.language_options[(index + 1) % s.language_options.len()]),
+                                "left" | "up" => window.focus(&s.language_options[(index + s.language_options.len() - 1) % s.language_options.len()]),
+                                _ => {}
+                            }
+                        }))
+                }))
+    }
+
     fn startup_control(&self, color: Colors, cx: &mut Context<Self>) -> impl IntoElement {
         let active = self.flag("autostart");
         let ready = self.snapshot["autostart"].is_boolean() && !self.busy;
@@ -178,7 +260,7 @@ impl Studio {
             .gap(px(10.)).p(px(11.)).border_1().border_color(color.muted.opacity(0.55))
             .when(ready, |element| element.cursor_pointer().hover(|style| style.bg(color.ink.opacity(0.08))))
             .child(div().min_w_0().flex().flex_col().gap(px(5.))
-                .child(div().text_size(px(15.)).child("Iniciar com o sistema"))
+                .child(div().text_size(px(15.)).child(self.text("Iniciar com o sistema")))
                 .child(self.label("Daemon na bandeja ao entrar na sessão", color)))
             .child(div().flex_shrink_0().flex().flex_col().gap(px(5.)).items_end()
                 .child(div().flex().items_center().w(px(42.)).h(px(20.)).px(px(3.))
@@ -203,35 +285,36 @@ impl Studio {
         let record = bounds.clone();
         let mouse_down = bounds.clone();
         let mouse_move = bounds.clone();
-        let gains = self.gains;
+        let gains = self.gains();
+        let presets = equalizer::presets(self.flag("krakenUltimate"), self.eq_microphone);
         let active_band = self.band;
         let microphone = self.eq_microphone;
         let enabled = self.flag(if microphone { "eq" } else { "playbackEq" });
         div().id("eq-controls").flex().flex_col().flex_1().min_w_0().overflow_y_scroll()
             .p(px(20.)).gap(px(13.)).border_1().border_color(color.muted.opacity(0.35)).bg(color.surface)
             .child(div().flex().items_center().justify_between().gap(px(8.))
-                .child(div().text_size(px(21.)).child("Equalizador"))
+                .child(div().text_size(px(21.)).child(self.text("Equalizador")))
                 .child(div().flex().gap(px(6.))
                     .child(self.action("eq-playback", "Reprodução", !microphone, color,
                         |s, cx| { s.eq_microphone = false; cx.notify(); }, cx))
                     .child(self.action("eq-mic", "Microfone", microphone, color,
                         |s, cx| { s.eq_microphone = true; cx.notify(); }, cx))))
+            .when(self.flag("krakenUltimate") && !microphone, |el| el.child(self.label("Jogo, Filme e Música do Synapse · Kraken Ultimate", color)))
             .child(div().flex().flex_wrap().gap(px(6.)).children(
-                EQ_PRESETS.into_iter().enumerate().map(|(index, (label, curve))|
+                presets.into_iter().enumerate().map(|(index, (label, curve))|
                     self.action(["flat", "game", "movie", "music", "voice"][index], label,
-                        self.eq_preset == index, color,
+                        gains == curve, color,
                         move |s, cx| {
                             if s.busy { return; }
-                            s.gains = curve;
-                            s.eq_preset = index;
+                            s.equalizer.edit(s.eq_microphone, curve);
                             if !s.eq_microphone {
                                 s.apply_eq(cx);
                             }
                             cx.notify();
                         }, cx).into_any_element())))
             .child(div().flex().items_center().justify_between()
-                .child(self.label(format!("{}  {:+} dB", BANDS[self.band], self.gains[self.band]), color))
-                .when(self.eq_preset == EQ_PRESETS.len(), |el| el.child(self.label("Personalizado", color))))
+                .child(self.label(format!("{}  {:+} dB", BANDS[self.band], self.gains()[self.band]), color))
+                .when(!presets.iter().any(|(_, curve)| *curve == gains), |el| el.child(self.label("Personalizado", color))))
             .child(div().flex().min_h(px(195.)).flex_1().gap(px(6.))
                 .child(div().id("eq-graph").relative().flex_1().cursor_pointer()
                     .track_focus(&self.eq_focus).tab_index(0)
@@ -255,8 +338,8 @@ impl Studio {
                         match event.keystroke.key.as_str() {
                             "left" => s.band = s.band.saturating_sub(1),
                             "right" => s.band = (s.band + 1).min(9),
-                            "up" => s.set_eq_gain(s.gains[s.band] + 1, cx),
-                            "down" => s.set_eq_gain(s.gains[s.band] - 1, cx),
+                            "up" => s.set_eq_gain(s.gains()[s.band] + 1, cx),
+                            "down" => s.set_eq_gain(s.gains()[s.band] - 1, cx),
                             "home" => s.set_eq_gain(0, cx),
                             _ => return,
                         }
@@ -279,14 +362,15 @@ impl Studio {
     }
 
     fn apply_eq(&mut self, cx: &mut Context<Self>) {
-        let bands = self.gains.map(|value| value.to_string()).join(",");
+        let bands = self.gains().map(|value| value.to_string()).join(",");
         let command = if self.eq_microphone { "eq" } else { "playback-eq" };
         self.send(format!("{command}:{bands}"), cx);
     }
 
     fn set_eq_gain(&mut self, gain: i32, cx: &mut Context<Self>) {
-        self.gains[self.band] = gain.clamp(-12, 12);
-        self.eq_preset = EQ_PRESETS.len();
+        let mut curve = self.gains();
+        curve[self.band] = gain.clamp(-12, 12);
+        self.equalizer.edit(self.eq_microphone, curve);
         cx.notify();
     }
 
@@ -299,13 +383,13 @@ impl Studio {
             .when(thx, |element| {
                 let label = "SRazer · THX 7.1";
                 let state = if self.flag("starting") {
-                    "Preparando".into()
+                    self.text("Preparando").into()
                 } else if streams == 0 {
-                    "Disponível · sem reprodução".into()
+                    self.text("Disponível · sem reprodução").into()
                 } else if streams == 1 {
-                    "Em uso · 1 aplicativo".into()
+                    self.text("Em uso · 1 aplicativo").into()
                 } else {
-                    format!("Em uso · {streams} aplicativos")
+                    self.text("Em uso · aplicativos: {count}").replace("{count}", &streams.to_string())
                 };
                 element.child(div().flex().flex_col().gap(px(4.)).p(px(9.))
                     .border_1().border_color(color.accent.opacity(0.6))
@@ -320,6 +404,36 @@ impl Studio {
             })
     }
 
+    /// Selects a channel without playing sound or changing levels until the user requests it.
+    fn channel_selector(&self, color: Colors, cx: &mut Context<Self>) -> impl IntoElement {
+        let count = self.snapshot["channels"].as_array().map_or(2, |channels| channels.len()).clamp(2, 8);
+        div().flex().flex_col().gap(px(18.)).p(px(24.)).w_full()
+            .child(div().text_size(px(24.)).child(self.text("Teste de canais")))
+            .child(self.label(if count == 8 { "THX 7.1: oito canais virtuais." }
+                else { "Estéreo: canais esquerdo e direito. Ative o THX para testar 7.1." }, color))
+            .child(div().flex().flex_wrap().gap(px(10.)).children(
+                CHANNELS.iter().take(count).enumerate().map(|(index, label)| {
+                    div().id(("select-channel", index)).track_focus(&self.channel_focus[index]).tab_index(0)
+                        .min_w(px(140.)).flex_1().cursor_pointer().p(px(14.)).border_1().border_color(color.muted)
+                        .when(self.channel.min(count - 1) == index, |el| el.bg(color.selected).text_color(color.inverse))
+                        .focus(|el| el.border_color(color.accent))
+                        .child(self.text(label))
+                        .on_click(cx.listener(move |s, _, window, cx| {
+                            s.channel = index; window.focus(&s.channel_focus[index]); cx.notify();
+                        }))
+                        .on_key_down(cx.listener(move |s, event: &gpui::KeyDownEvent, window, cx| {
+                            match event.keystroke.key.as_str() {
+                                "enter" | "space" => s.channel = index,
+                                "right" | "down" => { s.channel = (index + 1) % count; window.focus(&s.channel_focus[s.channel]); }
+                                "left" | "up" => { s.channel = (index + count - 1) % count; window.focus(&s.channel_focus[s.channel]); }
+                                _ => return,
+                            }
+                            cx.notify();
+                        }))
+                })))
+            .child(self.label("Selecione um canal e use Testar canal. O nível não altera a posição espacial.", color))
+    }
+
     fn inspector(&self, color: Colors, cx: &mut Context<Self>) -> Div {
         let mut panel = div().flex().flex_col().gap(px(15.)).w_full()
             .child(self.label(["Modo espacial", "Reprodução", "Canais", "Microfone", "Equalizador", "Dispositivo"][self.page], color));
@@ -332,13 +446,13 @@ impl Studio {
                 let ready = self.flag("thxAvailable") && headset;
                 for (id, title, detail, active, selectable) in [
                     ("off", "Estéreo", "Reprodução direta", mode == "off" && self.flag("headsetDefault"), headset),
-                    ("thx", "THX 7.1", if !headset { "Conecte ou selecione um headset Razer" } else if ready { "Perfil medido no motor OEM" } else { "Perfil OEM ainda não importado" }, mode == "thx", ready),
+                    ("thx", "THX 7.1", if !headset { "Conecte ou selecione um headset Razer" } else if ready { "Perfil medido no motor OEM" } else { "Perfil OEM ausente ou inválido" }, mode == "thx", ready),
                 ] {
                     let tile = div().id(id).flex().flex_col().gap(px(3.)).w_full()
                         .p(px(10.)).border_1().border_color(if active { color.accent } else { color.muted.opacity(0.45) })
                         .when(active, |el| el.bg(color.accent.opacity(0.13)))
                         .when(selectable, |el| el.cursor_pointer().hover(|style| style.bg(color.ink.opacity(0.08))))
-                        .child(div().text_size(px(16.)).child(title))
+                        .child(div().text_size(px(16.)).child(self.text(title)))
                         .child(self.label(detail, color))
                         .on_click(cx.listener(move |s, _, _, cx| {
                             if selectable && !active { s.send(format!("spatial:{id}"), cx); }
@@ -360,7 +474,7 @@ impl Studio {
                                 "No mixer, selecione SRazer · THX 7.1 para o jogo ou player."
                             }, color))
                     } else {
-                        panel.child(self.label(format!("Aplicativos tocando pelo THX: {streams}"), color))
+                        panel.child(self.label(self.text("Aplicativos tocando pelo THX: {count}").replace("{count}", &streams.to_string()), color))
                     };
                 }
             }
@@ -375,8 +489,7 @@ impl Studio {
                 let count = self.snapshot["channels"].as_array().map_or(2, |a| a.len()).clamp(2, 8);
                 let index = self.channel.min(count - 1);
                 let level = self.snapshot["channels"][index].as_f64().map(|number| number.round() as i32);
-                panel = panel.child(self.action("next-channel", format!("{}  →", CHANNELS[index]), false, color,
-                    move |s, cx| { s.channel = (index + 1) % count; cx.notify(); }, cx))
+                panel = panel.child(self.label(CHANNELS[index], color))
                     .child(self.setting("trim", "Nível", level, 0, 100, "%", color,
                         move |s, level, cx| s.send(format!("channel:{index},{level}"), cx), cx))
                     .child(self.action("test-channel", "Testar canal", false, color,
@@ -403,7 +516,7 @@ impl Studio {
                 if let Some(outputs) = self.snapshot["outputs"].as_array() {
                     for endpoint in outputs {
                         let Some(serial) = endpoint["id"].as_u64() else { continue; };
-                        let description = endpoint["description"].as_str().unwrap_or("Saída estéreo");
+                        let description = endpoint["description"].as_str().unwrap_or(self.text("Saída estéreo"));
                         let command = format!("device:{serial}");
                         panel = panel.child(div().id(("output-device", serial))
                             .border_1().border_color(color.muted.opacity(0.45)).p(px(10.))
@@ -430,12 +543,13 @@ impl Render for Studio {
         let colors = Colors::for_theme(self.dark);
         let device = self.snapshot["headsetName"].as_str()
             .or_else(|| self.snapshot["outputDescription"].as_str())
-            .unwrap_or(if self.snapshot["outputs"].as_array().is_some_and(|outputs| !outputs.is_empty()) {
+            .unwrap_or(self.text(if self.snapshot["outputs"].as_array().is_some_and(|outputs| !outputs.is_empty()) {
                 "Selecione um headset em Dispositivos"
             } else {
                 "Nenhum headset Razer detectado"
-            });
-        let navigation = div().relative().flex().items_center().gap(px(8.)).px(px(28.)).h(px(52.)).flex_shrink_0()
+            }));
+        let device = if self.backend.is_none() { self.text(device) } else { device };
+        let navigation = div().relative().flex().flex_wrap().items_center().gap(px(4.)).px(px(28.)).min_h(px(52.)).flex_shrink_0()
             .border_b_1().border_color(colors.muted.opacity(0.35))
             .children(TOOLS.into_iter().enumerate().map(|(index, label)| {
                 div().id(("tool", index)).cursor_pointer().flex().items_center().gap(px(7.))
@@ -443,27 +557,29 @@ impl Render for Studio {
                     .when(self.page == index, |element| element.bg(colors.accent.opacity(0.15)).text_color(colors.accent))
                     .when(self.page != index, |element| element.hover(|style| style.bg(colors.ink.opacity(0.08))))
                     .child(icon(4 + index, if self.page == index { colors.accent } else { colors.muted }))
-                    .child(label)
+                    .child(self.text(label))
                     .on_click(cx.listener(move |s, _, _, cx| { s.page = index; cx.notify(); }))
             }));
         let stage = div().relative().flex().flex_col().flex_1().min_w_0().items_center().justify_center()
             .border_1().border_color(colors.muted.opacity(0.22)).bg(colors.surface)
-            .child(div().p(px(20.)).text_center().text_size(px(31.))
-                .child(gpui::SharedString::from(device.to_owned())));
+            .when(self.page == 2, |el| el.child(self.channel_selector(colors, cx)))
+            .when(self.page != 2, |el| el.child(div().p(px(20.)).text_center().text_size(px(31.))
+                .child(gpui::SharedString::from(device.to_owned()))));
         let inspector = div().id("inspector").overflow_y_scroll().w(px(302.)).flex_shrink_0().p(px(16.))
             .bg(colors.surface).border_1().border_color(colors.muted.opacity(0.22))
             .child(self.inspector(colors, cx));
         div().size_full().relative().flex().flex_col().text_color(colors.ink).bg(linear_gradient(
             180., linear_color_stop(colors.top, 0.), linear_color_stop(colors.bottom, 1.)))
             .child(div().relative().flex().items_center().justify_between().px(px(28.)).h(px(63.)).flex_shrink_0()
-                .child(div().flex().gap(px(22.)).items_center()
+                .child(div().flex().min_w_0().gap(px(22.)).items_center()
                     .child(div().text_size(px(25.)).font_weight(gpui::FontWeight::BOLD).child("SRazer"))
-                    .child(div().id("device-current").cursor_pointer().text_size(px(14.))
+                    .child(div().id("device-current").min_w_0().overflow_hidden().cursor_pointer().text_size(px(14.))
                         .text_color(colors.muted).child(gpui::SharedString::from(device.to_owned()))
                         .on_click(cx.listener(|s, _, _, cx| { s.page = 5; cx.notify(); }))))
-                .child(div().flex().items_center().gap(px(18.))
+                .child(div().flex().flex_shrink_0().items_center().gap(px(18.))
+                    .child(self.language_button(colors, cx))
                     .child(div().id("theme").cursor_pointer().text_size(px(14.))
-                        .child(if self.dark { "Tema claro" } else { "Tema escuro" })
+                        .child(self.text(if self.dark { "Tema claro" } else { "Tema escuro" }))
                         .on_click(cx.listener(|s, _, _, cx| {
                             s.dark = !s.dark;
                             if s.backend.is_some() {
@@ -477,6 +593,9 @@ impl Render for Studio {
                     .child(div().id("minimize").cursor_pointer().child("−")
                         .on_click(|_, window, _| window.minimize_window()))
                     .child(div().id("close").cursor_pointer().child("×").on_click(|_, _, cx| cx.quit()))))
+            .when(self.language_menu, |el| el.child(self.language_picker(colors, cx)))
+            .when(self.language_error.is_some(), |el| el.child(
+                div().px(px(28.)).py(px(6.)).child(self.label(self.language_error.clone().unwrap_or_default(), colors))))
             .child(navigation)
             .child(div().flex_1().min_h_0().flex().px(px(28.)).pt(px(20.)).gap(px(16.))
                 .when(self.page == 4, |el| el.child(self.equalizer(colors, cx)))

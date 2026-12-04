@@ -143,6 +143,7 @@ struct Panel {
     microphone_eq: Option<Spatial>,
     playback_eq: Option<Spatial>,
     playback_curve: Option<[i32; 10]>,
+    microphone_curve: Option<[i32; 10]>,
     eq_bands: [Object; 10],
     eq_apply: Object,
     eq_off: Object,
@@ -331,6 +332,7 @@ fn activate(application: &gio::Application, show: bool) {
             microphone_eq: None,
             playback_eq: None,
             playback_curve: None,
+            microphone_curve: None,
             eq_bands: std::array::from_fn(|index| {
                 let name = CString::new(format!("eq_{index}")).unwrap();
                 object(&name)
@@ -448,7 +450,10 @@ fn control(data: Object, request: &str) -> Result<serde_json::Value, String> {
                 let status = unsafe { CStr::from_ptr(gtk_label_get_text(panel.status)) };
                 status.to_str().ok().filter(|text| *text != IDLE)
             } else { None },
-            "thxAvailable": audio::thx_profile_path().is_some_and(|path| path.is_file()),
+            "thxAvailable": audio::thx_profile_ready(),
+            "krakenUltimate": headset.output_is_kraken,
+            "playbackCurve": panel.playback_curve.unwrap_or_default(),
+            "microphoneCurve": panel.microphone_curve.unwrap_or_default(),
             "outputs": headset.outputs.iter().map(|(id, description)| serde_json::json!({"id": id, "description": description})).collect::<Vec<_>>(),
             "headsetDefault": output.is_some_and(|sink| Some(&sink.name) == headset.active_sink.as_ref()),
             "output": output.map(|out| out.serial),
@@ -460,7 +465,7 @@ fn control(data: Object, request: &str) -> Result<serde_json::Value, String> {
             "outputMuted": output.and_then(|node| node.muted),
             "microphone": microphone.map(mixer::master),
             "micMuted": microphone.and_then(|node| node.muted), "sidetone": sidetone,
-            "agc": agc, "channels": channels, "eq": headset.microphone_eq,
+            "agc": agc, "channels": channels, "eq": headset.microphone_eq.is_some(),
             "playbackEq": if panel.spatial.is_some() { panel.playback_curve.is_some() }
                 else { panel.playback_eq.is_some() },
             "playbackEqSink": headset.playback_equalizer.is_some(),
@@ -941,9 +946,19 @@ extern "C" fn apply_eq(_: Object, data: Object) {
 }
 
 fn start_eq(panel: &mut Panel, gains: [i32; 10]) -> Result<(), String> {
-    let microphone = audio::scan_for(panel.selected_output)?.microphone.ok_or("Microfone do dispositivo indisponível.")?;
-    panel.microphone_eq = Some(Spatial::start_microphone_eq(microphone.serial, gains)?);
-    set_text(panel.eq_status, "Preparando a entrada virtual…");
+    let headset = audio::scan_for(panel.selected_output)?;
+    let microphone = headset.microphone.as_ref().ok_or("Microfone do dispositivo indisponível.")?;
+    if let Some(effect) = panel.microphone_eq.as_ref() {
+        if effect.target != microphone.serial {
+            return Err("O dispositivo do microfone mudou. Desative e reative o EQ.".into());
+        }
+        let source = headset.microphone_eq.as_ref().ok_or("Aguarde a entrada de equalização ficar pronta.")?;
+        mixer::microphone_equalizer(source, gains)?;
+    } else {
+        panel.microphone_eq = Some(Spatial::start_microphone_eq(microphone.serial, gains)?);
+        set_text(panel.eq_status, "Preparando a entrada virtual…");
+    }
+    panel.microphone_curve = Some(gains);
     Ok(())
 }
 
@@ -973,7 +988,7 @@ extern "C" fn reset_eq(_: Object, data: Object) {
 /// Monitors publication and exits if the bound physical microphone disappears.
 fn sync_eq(panel: &mut Panel, headset: Option<&Headset>) {
     if let Some(effect) = panel.microphone_eq.as_mut() {
-        let published = headset.is_some_and(|headset| headset.microphone_eq);
+        let published = headset.is_some_and(|headset| headset.microphone_eq.is_some());
         let still_present = headset
             .and_then(|headset| headset.microphone.as_ref())
             .is_some_and(|mic| mic.serial == effect.target);

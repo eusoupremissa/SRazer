@@ -123,6 +123,12 @@ pub fn playback_equalizer(endpoint: &Endpoint, gains: [i32; 10]) -> Result<(), S
     Ok(())
 }
 
+/// Changes microphone EQ in place, preserving the virtual source and its active users.
+pub fn microphone_equalizer(endpoint: &Endpoint, gains: [i32; 10]) -> Result<(), String> {
+    run("pw-cli", &["set-param", &endpoint.id.to_string(), "Props", &audio::microphone_eq_params(gains)])?;
+    Ok(())
+}
+
 /// Selects the virtual sink after it has been published in the current session.
 pub fn select(endpoint: &Endpoint) -> Result<(), String> {
     run("wpctl", &["set-default", &endpoint.id.to_string()])?;

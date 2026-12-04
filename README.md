@@ -26,7 +26,10 @@ The native packages add SRazer to the applications menu and install the Kraken U
 
 - **THX 7.1 works on Linux** with a local profile measured from the original Kraken Ultimate THX engine. SRazer processes eight channels at 48 kHz and switches to its virtual output. Stereo switches back to the physical Razer output.
 - **Ten-band equalizer** with a draggable curve, independent playback and microphone settings, and presets for games, movies, music and voice. Playback EQ is applied directly to the THX path. Stereo and microphone EQ provide dedicated endpoints.
+- **Independent EQ editing** restores the daemon's playback and microphone curves when the window opens. Applying microphone EQ again updates its existing source in place. Kraken Ultimate playback uses the verified Synapse Game, Movie and Music slider presets; these are not applied automatically to other models. The native EQ remains an approximation of the OEM processing, as detailed in [RESEARCH.md](RESEARCH.md).
+- **Channel diagnostics** provide direct selection of stereo or THX 7.1 channels. Select a channel, then explicitly play its test tone or adjust its level. These controls do not move virtual speaker positions.
 - **Headset controls** for playback, microphone and channels. The Kraken Ultimate button switches between THX and stereo, and the white LED indicates spatial mode.
+- **Interface languages:** English, Portuguese, Spanish, Italian, Russian, German, French, Japanese and Polish. The language button at the top switches immediately and remembers your choice. Automatic mode follows the Linux message locale (`LANGUAGE`, `LC_ALL`, `LC_MESSAGES`, `LANG`), falling back to English for unsupported languages. Return to Automatic to follow the system again. The preference is stored separately in `$XDG_CONFIG_HOME/srazer/desktop-language` (or `~/.config/srazer/desktop-language`). Audio endpoint names stay unchanged so they match the mixer. This applies to the GPUI interface; the legacy `--classic` GTK panel is unchanged.
 - **Desktop integration** with light and dark themes, a tray control where supported, and optional startup at graphical login.
 
 ## Screenshots
@@ -66,6 +69,14 @@ cargo build --release --locked --manifest-path desktop/Cargo.toml
 install -D -m 755 desktop/target/release/srazer-desktop target/release/libexec/srazer-ui
 ./target/release/srazer
 ```
+
+## Development workflow
+
+The repository has two Rust packages: the backend at the root and the GPUI frontend in `desktop/`. Keep both lockfiles and use `--locked`.
+
+For interface work, run `cargo test --locked --manifest-path desktop/Cargo.toml`. Run the frontend without `--backend` for a preview that cannot control audio. Rebuild both release binaries after backend changes, following the commands above. Local executables, build directories and release packages are excluded by `.gitignore`.
+
+Before committing, inspect `git status --short` and `git diff`, stage only the intended source files, then review `git diff --cached` and `git diff --cached --check`. Commit and push only when ready; the upstream repository is `https://github.com/eusoupremissa/SRazer.git`.
 
 ## License
 
