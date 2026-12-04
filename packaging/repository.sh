@@ -62,6 +62,7 @@ for arch in x86_64 aarch64; do
     gpg --verify "public/rpm/prerelease/$arch/repodata/repomd.xml.asc" "public/rpm/prerelease/$arch/repodata/repomd.xml"
     (cd public/apt; apt-ftparchive packages "pool/main/$deb_arch" > "dists/prerelease/main/binary-$deb_arch/Packages")
     gzip -n -c "public/apt/dists/prerelease/main/binary-$deb_arch/Packages" > "public/apt/dists/prerelease/main/binary-$deb_arch/Packages.gz"
+    install -m644 "$stage/Components.yml" "public/apt/dists/prerelease/main/dep11/Components-$deb_arch.yml"
     gzip -n -c "$stage/Components.yml" > "public/apt/dists/prerelease/main/dep11/Components-$deb_arch.yml.gz"
 done
 # Hash-addressed indexes prevent mixing package lists across repository refreshes.
@@ -79,7 +80,8 @@ done < <(find public/apt/dists/prerelease/main -type d -name by-hash -prune -o -
     -o APT::FTPArchive::Release::Components=main \
     -o APT::FTPArchive::Release::Acquire-By-Hash=yes \
     -o 'APT::FTPArchive::Release::Patterns::=main/dep11/*' \
-    release dists/prerelease > dists/prerelease/Release)
+    release dists/prerelease > "$stage/Release")
+install -m644 "$stage/Release" public/apt/dists/prerelease/Release
 grep -F "main/dep11/Components-amd64.yml.gz" public/apt/dists/prerelease/Release
 grep -F "main/dep11/icons-64x64.tar.gz" public/apt/dists/prerelease/Release
 gpg --batch --yes --local-user "$key" --clearsign -o public/apt/dists/prerelease/InRelease public/apt/dists/prerelease/Release
