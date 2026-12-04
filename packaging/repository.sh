@@ -35,7 +35,8 @@ gzip -n -c public/catalog.xml > "$stage/appstream.xml.gz"
 for size in 64 128; do
     mkdir -p "$stage/icons/${size}x${size}"
     convert assets/srazer.png -resize "${size}x${size}" "$stage/icons/${size}x${size}/srazer.png"
-    tar -czf "public/apt/dists/prerelease/main/dep11/icons-${size}x${size}.tar.gz" -C "$stage/icons/${size}x${size}" srazer.png
+    tar -cf "public/apt/dists/prerelease/main/dep11/icons-${size}x${size}.tar" -C "$stage/icons/${size}x${size}" srazer.png
+    gzip -n -c "public/apt/dists/prerelease/main/dep11/icons-${size}x${size}.tar" > "public/apt/dists/prerelease/main/dep11/icons-${size}x${size}.tar.gz"
 done
 tar -czf "$stage/appstream-icons.tar.gz" -C "$stage/icons" 64x64 128x128
 rpm --dbpath "$stage/rpmdb" --initdb
@@ -82,8 +83,9 @@ done < <(find public/apt/dists/prerelease/main -type d -name by-hash -prune -o -
     -o 'APT::FTPArchive::Release::Patterns::=main/dep11/*' \
     release dists/prerelease > "$stage/Release")
 install -m644 "$stage/Release" public/apt/dists/prerelease/Release
-grep -F "main/dep11/Components-amd64.yml.gz" public/apt/dists/prerelease/Release
-grep -F "main/dep11/icons-64x64.tar.gz" public/apt/dists/prerelease/Release
+for index in Components-amd64.yml Components-arm64.yml icons-64x64.tar icons-128x128.tar; do
+    grep -F "main/dep11/$index" public/apt/dists/prerelease/Release
+done
 gpg --batch --yes --local-user "$key" --clearsign -o public/apt/dists/prerelease/InRelease public/apt/dists/prerelease/Release
 gpg --batch --yes --local-user "$key" --armor --detach-sign -o public/apt/dists/prerelease/Release.gpg public/apt/dists/prerelease/Release
 gpg --verify public/apt/dists/prerelease/InRelease
